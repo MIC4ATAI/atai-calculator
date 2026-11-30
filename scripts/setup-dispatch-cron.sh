@@ -19,7 +19,8 @@ fi
 case "$SECRET" in *[!0-9a-zA-Z_-]*) echo "Sekret zawiera niedozwolone znaki (użyj openssl rand -hex 32)."; exit 1;; esac
 
 REF="$(tr -d '[:space:]' < supabase/.temp/project-ref)"
-URL="https://${REF}.supabase.co/functions/v1/dispatch-notifications"
+# forceFunctionRegion: funkcja ma działać w regionie bazy (Frankfurt), jak wywołania z aplikacji.
+URL="https://${REF}.supabase.co/functions/v1/dispatch-notifications?forceFunctionRegion=eu-central-1"
 
 echo "Projekt: ${REF}"
 echo "1/3 DISPATCH_SECRET w sekretach funkcji"

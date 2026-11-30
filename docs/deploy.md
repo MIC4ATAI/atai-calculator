@@ -126,6 +126,19 @@ Propozycja szablonu *Magic Link* (temat: `Twój link do logowania`):
 `verify_jwt = false`: rozmówca nie ma konta, `dispatch-notifications` wywołuje baza z własnym sekretem, a `add-member` sama
 weryfikuje token zalogowanej osoby przez Auth i jej rolę `owner`; nie wymaga nowych sekretów).
 
+**Region wykonywania: `eu-central-1`** (jak baza). Domyślnie funkcja startuje najbliżej wywołującego, a ustawienia dla całego
+projektu w [dokumentacji](https://supabase.com/docs/guides/functions/regional-invocation) nie ma, więc region wskazuje każde wywołanie:
+
+- aplikacja: tylko przez `invokeFunction` (`src/lib/functions.ts`; test pilnuje, że nic tego nie omija);
+- cron: `?forceFunctionRegion=eu-central-1` w sekrecie Vault `dispatch_url` (ustawia `scripts/setup-dispatch-cron.sh`; sam adres
+  można zmienić bez rotacji sekretu, w *SQL editor*: `select vault.update_secret((select id from vault.secrets where name = 'dispatch_url'), '<adres z parametrem>');`);
+- `smoke` sprawdza preflight z `x-region` i nagłówek odpowiedzi `x-sb-edge-region`. Uruchomiony z Polski nie odróżni wyboru
+  domyślnego od wymuszonego.
+- **Kolejność wdrożenia: najpierw funkcje (CORS z `x-region`), potem aplikacja** (gałąź `production`). Odwrotnie przeglądarka
+  zablokuje wywołania, także rozmówców.
+- To preferencja wywołującego: nie blokuje wywołań w innych regionach i nie jest gwarancją rezydencji danych. Przypięte wywołanie
+  nie przełącza się automatycznie na inny region podczas awarii.
+
 **Panel „Użytkownicy”** (migracja `20261130200000_member_admin`): kolejność to `supabase db push`, potem
 `npm run functions:deploy`, na końcu aplikacja na Vercelu. Przed `db push` sprawdź, że każda organizacja ma właściciela:
 `select o.name from public.organizations o where not exists (select 1 from public.memberships m where m.org_id = o.id and m.role = 'owner');`
