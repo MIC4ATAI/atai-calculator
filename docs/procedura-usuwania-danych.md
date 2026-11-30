@@ -91,6 +91,15 @@ Supabase Auth), usunąć członkostwo w organizacji, zanonimizować profil (imi�
 → puste). Sesje i leady zostają przypisane do zanonimizowanego konta. Podstawa przechowywania to interes organizacji w dokumentacji
 rozmów (do potwierdzenia, D6).
 
+Usunięcie członkostwa odbiera dostęp do sesji i leadów tej organizacji, także własnych, oraz wyłącza powiadomienia o nich. Jeśli osoba
+zostaje w innej organizacji, wystarczy usunąć to jedno członkostwo: konta nie blokuj, a profilu (wspólnego dla organizacji) nie anonimizuj.
+
+Czego to **nie** odcina:
+
+- **Linki do sesji** (`token`) działają bez logowania. Kto zachował link, nadal otworzy widok rozmówcy.
+- **Mail z kalkulacją** wysłany przez klienta ze starej sesji nadal ma w `Reply-To` adres autora sesji, więc odpowiedź klienta trafi do tej
+  osoby. Anonimizacja profilu usuwa podpis, ale nie ten adres.
+
 ## 8. Przebieg krok po kroku
 
 1. **Przyjęcie.** Żądanie na adres z polityki prywatności. Rejestrujemy datę wpływu, treść i nadawcę. Odliczamy miesiąc.

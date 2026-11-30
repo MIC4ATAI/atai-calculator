@@ -162,7 +162,8 @@ Zgody zbiera osobny landing page organizacji, do którego prowadzi zaproszenie w
 | `usage_events` | zliczanie użycia na potrzeby rozliczeń (`session_created`) | serwer, tylko dopisywanie |
 
 RLS: konsultant widzi swoje sesje i leady, właściciel i admin — całą organizację, organizacje
-nie widzą się nawzajem. Operator widzi organizacje, członkostwa (zarządza nimi) i użycie; nie widzi
+nie widzą się nawzajem. Dostęp do własnych sesji (i wszystkiego, co do nich należy) wymaga
+aktualnego członkostwa: po jego usunięciu konsultant traci odczyt, zapis i powiadomienia. Operator widzi organizacje, członkostwa (zarządza nimi) i użycie; nie widzi
 sesji, dziennika zdarzeń ani snapshotów. Testy tych reguł (pgTAP, `supabase/tests/`) są częścią
 etapu 1; każda polityka ma test.
 
