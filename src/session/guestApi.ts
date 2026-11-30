@@ -3,7 +3,7 @@ import type { CompanyView } from '../company/companyView';
 import { lookupErrorKind, type LookupErrorKind } from '../company/lookupErrors';
 import type { CtaView } from '../cta/ctaPolicy';
 import { requestErrorKind, type RequestErrorKind } from '../cta/requestErrors';
-import { supabase } from '../lib/supabase';
+import { invokeFunction } from '../lib/functions';
 import type { GuestView, SessionInputs } from './guestView';
 
 export type GuestCall =
@@ -21,7 +21,7 @@ export type GuestCallResult =
  * 404 = sesja nie istnieje lub jest zarchiwizowana; wszystko inne (sieć, 5xx) traktujemy jako chwilową niedostępność.
  */
 export async function callGuest(body: GuestCall): Promise<GuestCallResult> {
-  const { data, error } = await supabase.functions.invoke<{ view: GuestView }>('guest-session', { body });
+  const { data, error } = await invokeFunction<{ view: GuestView }>('guest-session', body);
   if (error) {
     if (error instanceof FunctionsHttpError && error.context instanceof Response && error.context.status === 404) {
       return { ok: false, kind: 'not_found' };
@@ -39,9 +39,7 @@ export type LookupCallResult = { ok: true; company: CompanyView } | { ok: false;
  * Kod HTTP i pole `error` z odpowiedzi serwera zamieniamy na rodzaj błędu (komunikaty: lookupErrors).
  */
 export async function callLookup(token: string, nip: string): Promise<LookupCallResult> {
-  const { data, error } = await supabase.functions.invoke<{ company: CompanyView }>('lookup-company', {
-    body: { token, nip },
-  });
+  const { data, error } = await invokeFunction<{ company: CompanyView }>('lookup-company', { token, nip });
   if (error) {
     let status: number | null = null;
     let code: string | null = null;
@@ -70,9 +68,10 @@ export type CalcRequestResult =
  * wysyłkę na adres zablokowany po pierwszej udanej wysyłce (rozmówca zna tylko jego zamaskowaną wersję).
  */
 export async function callRequestCalculation(token: string, email: string | null): Promise<CalcRequestResult> {
-  const { data, error } = await supabase.functions.invoke<{ cta: CtaView; duplicate?: boolean }>('request-calculation', {
-    body: email === null ? { token } : { token, email },
-  });
+  const { data, error } = await invokeFunction<{ cta: CtaView; duplicate?: boolean }>(
+    'request-calculation',
+    email === null ? { token } : { token, email },
+  );
   if (error) {
     let status: number | null = null;
     let code: string | null = null;

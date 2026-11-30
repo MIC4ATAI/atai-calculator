@@ -16,6 +16,8 @@ if (!supabaseUrl || !anonKey) {
 }
 const base = supabaseUrl.replace(/\/+$/, '');
 const TOKEN = 'smoke-test-nieistniejacy-token-0000';
+// Ten sam region, który wskazuje aplikacja (src/lib/functionRegion.ts).
+const REGION = 'eu-central-1';
 
 const results = [];
 async function check(name, fn) {
@@ -31,9 +33,9 @@ const expect = (cond, message) => {
 };
 
 async function post(fn, body, headers = {}) {
-  const res = await fetch(`${base}/functions/v1/${fn}`, {
+  const res = await fetch(`${base}/functions/v1/${fn}?forceFunctionRegion=${REGION}`, {
     method: 'POST',
-    headers: { apikey: anonKey, 'Content-Type': 'application/json', ...headers },
+    headers: { apikey: anonKey, 'Content-Type': 'application/json', 'x-region': REGION, ...headers },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(30_000),
   });
@@ -46,6 +48,24 @@ async function post(fn, body, headers = {}) {
   return { status: res.status, json, headers: res.headers };
 }
 
+await check('funkcje z przeglądarki: preflight dopuszcza nagłówek x-region', async () => {
+  for (const fn of ['guest-session', 'lookup-company', 'request-calculation', 'add-member']) {
+    const res = await fetch(`${base}/functions/v1/${fn}?forceFunctionRegion=${REGION}`, {
+      method: 'OPTIONS',
+      headers: { Origin: 'https://example.com', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'x-region' },
+    });
+    const allowed = res.headers.get('access-control-allow-headers') ?? '';
+    expect(res.ok && /(^|,)\s*x-region\s*(,|$)/i.test(allowed), `${fn}: HTTP ${res.status}, dozwolone: ${allowed}`);
+  }
+});
+// Lokalny stos nie podaje regionu, więc kontrola ma sens tylko w chmurze.
+if (!/\/\/(127\.0\.0\.1|localhost)[:/]/.test(`${base}/`)) {
+  await check(`funkcja wykonuje się w ${REGION} (nagłówek x-sb-edge-region)`, async () => {
+    const r = await post('guest-session', { action: 'get', token: TOKEN });
+    const region = r.headers.get('x-sb-edge-region');
+    expect(region === REGION, `region: ${region}`);
+  });
+}
 await check('guest-session: nieznany token → 404 not_found', async () => {
   const r = await post('guest-session', { action: 'get', token: TOKEN });
   expect(r.status === 404 && r.json?.error === 'not_found', `HTTP ${r.status} ${JSON.stringify(r.json)}`);

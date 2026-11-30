@@ -6,7 +6,7 @@ import { MAX_BODY_BYTES } from '../../../src/session/guestRequest.ts';
 export const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-region',
   'Access-Control-Max-Age': '86400',
 };
 

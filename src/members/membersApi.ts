@@ -1,3 +1,4 @@
+import { invokeFunction } from '../lib/functions';
 import { supabase } from '../lib/supabase';
 import type { OrgRole } from '../org/orgChoice';
 import type { Member } from './memberView';
@@ -23,7 +24,7 @@ export async function listMembers(orgId: string): Promise<Member[]> {
 }
 
 export async function addMemberByEmail(orgId: string, email: string, role: OrgRole): Promise<void> {
-  const { error } = await supabase.functions.invoke('add-member', { body: { orgId, email, role } });
+  const { error } = await invokeFunction('add-member', { orgId, email, role });
   if (!error) return;
   // Przy odpowiedzi innej niż 2xx biblioteka daje surową odpowiedź w `context`.
   const context = (error as { context?: unknown }).context;
