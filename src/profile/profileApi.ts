@@ -24,3 +24,27 @@ export async function saveNotificationSettings(userId: string, settings: Notific
   if (error) throw error;
   if (!data || data.length === 0) throw new Error('Profil nie istnieje');
 }
+
+export interface ContactDetails {
+  fullName: string;
+  phone: string;
+  signature: string;
+}
+
+export async function loadContactDetails(userId: string): Promise<ContactDetails> {
+  const { data, error } = await supabase.from('profiles').select('full_name, phone, signature').eq('user_id', userId).single();
+  if (error) throw error;
+  return { fullName: data.full_name ?? '', phone: data.phone ?? '', signature: data.signature ?? '' };
+}
+
+/** Puste pole zapisujemy jako brak wartości (mail pomija wtedy daną linię). */
+export async function saveContactDetails(userId: string, details: ContactDetails): Promise<void> {
+  const orNull = (value: string) => value.trim() || null;
+  const { data, error } = await supabase
+    .from('profiles')
+    .update({ full_name: orNull(details.fullName), phone: orNull(details.phone), signature: orNull(details.signature) })
+    .eq('user_id', userId)
+    .select('user_id');
+  if (error) throw error;
+  if (!data || data.length === 0) throw new Error('Profil nie istnieje');
+}

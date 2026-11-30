@@ -68,6 +68,11 @@ await check('request-calculation: nieznany token → 404 (nic nie jest wysyłane
   const r = await post('request-calculation', { token: TOKEN, email: 'smoke@example.com' });
   expect(r.status === 404, `HTTP ${r.status} ${JSON.stringify(r.json)}`);
 });
+await check('add-member: bez logowania (także z samym kluczem publicznym) → 401', async () => {
+  const body = { orgId: '00000000-0000-4000-8000-000000000000', email: 'smoke@example.com', role: 'consultant' };
+  expect((await post('add-member', body)).status === 401, 'bez nagłówka Authorization');
+  expect((await post('add-member', body, { Authorization: `Bearer ${anonKey}` })).status === 401, 'klucz publiczny jako token');
+});
 await check('dispatch-notifications: bez sekretu i ze złym sekretem → 401 (nie 503: DISPATCH_SECRET musi być ustawiony)', async () => {
   const none = await post('dispatch-notifications', {});
   expect(none.status !== 503, 'HTTP 503: brak DISPATCH_SECRET w środowisku funkcji');
@@ -75,7 +80,7 @@ await check('dispatch-notifications: bez sekretu i ze złym sekretem → 401 (ni
   const wrong = await post('dispatch-notifications', {}, { 'X-Dispatch-Secret': 'zly-sekret-smoke' });
   expect(wrong.status === 401, `zły sekret: HTTP ${wrong.status}`);
 });
-for (const table of ['calc_sessions', 'calc_snapshots', 'calc_events', 'leads', 'lead_deliveries', 'companies', 'session_visits', 'notification_outbox', 'profiles', 'organizations']) {
+for (const table of ['calc_sessions', 'calc_snapshots', 'calc_events', 'leads', 'lead_deliveries', 'companies', 'session_visits', 'notification_outbox', 'profiles', 'organizations', 'access_events']) {
   await check(`REST: anonimowy odczyt tabeli ${table} jest zabroniony`, async () => {
     const res = await fetch(`${base}/rest/v1/${table}?select=*&limit=1`, { headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` } });
     const text = await res.text();

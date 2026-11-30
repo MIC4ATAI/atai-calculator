@@ -140,7 +140,8 @@ src/excel/       skoroszyt z kalkulacją (wartości + formuły „Twoja symulacj
 src/email/       szablon maila, marka organizacji, adaptery MailerSend i Mailpit
 src/followup/    follow-up: stan z rozmowy, porównanie, oś czasu, pasek klienta, widok konsultanta
 src/notify/      powiadomienia dla konsultanta: ładunek, podpis HMAC, dostarczanie do n8n, walidacja adresata
-src/profile/     strona „Powiadomienia” (adresat alertów)
+src/profile/     strony „Mój profil” (dane do maila) i „Powiadomienia” (adresat alertów)
+src/members/     panel właściciela „Użytkownicy”: lista, dodawanie (logika współdzielona z Edge Function), role
 src/e2e/         testy end-to-end (poza `npm test`)
 src/auth/        logowanie magic linkiem
 src/org/         wybór organizacji
@@ -149,7 +150,7 @@ src/lib/         klient Supabase (tylko klucz publiczny) i wygenerowane typy baz
 supabase/
   migrations/    schemat, RLS, triggery, RPC
   tests/         testy pgTAP
-  functions/     Edge Functions: guest-session, lookup-company, request-calculation (+ _shared)
+  functions/     Edge Functions: guest-session, lookup-company, request-calculation, dispatch-notifications, add-member (+ _shared)
   seed.sql       dane deweloperskie (tylko lokalnie)
 ```
 

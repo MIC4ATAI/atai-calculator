@@ -442,3 +442,7 @@ verify_jwt = false
 # a nie przeglądarka, więc bramka nie sprawdza JWT. Funkcja sama odrzuca żądania bez poprawnego sekretu.
 [functions.dispatch-notifications]
 verify_jwt = false
+
+# Właściciel organizacji dodaje osobę (wymaga zalogowania). Funkcja sama weryfikuje token przez Auth i rolę `owner`.
+[functions.add-member]
+verify_jwt = false

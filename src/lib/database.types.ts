@@ -23,7 +23,21 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "calc_events": {
+            "access_events": {
+                  Row: {
+                    "action": string,"actor_id": string | null,"created_at": string,"id": number,"new_role": string | null,"old_role": string | null,"org_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor_id"?: string | null,"created_at"?: string,"id"?: never,"new_role"?: string | null,"old_role"?: string | null,"org_id": string,"user_id": string
+                  }
+                  Update: {
+                    "action"?: string,"actor_id"?: string | null,"created_at"?: string,"id"?: never,"new_role"?: string | null,"old_role"?: string | null,"org_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"calc_events": {
                   Row: {
                     "actor": string,"actor_id": string | null,"created_at": string,"field": string,"id": number,"new_value": Json | null,"old_value": Json | null,"org_id": string,"session_id": string
                   }
@@ -209,14 +223,14 @@ isOneToOne: false
                   ]
                 },"organizations": {
                   Row: {
-                    "brand": NonNullable<Json>,"created_at": string,"default_params": NonNullable<Json>,"id": string,"name": string,"nip": string | null,"privacy_policy_url": string | null
+                    "brand": NonNullable<Json>,"created_at": string,"cta_notice": string | null,"default_params": NonNullable<Json>,"id": string,"name": string,"nip": string | null,"privacy_policy_url": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "brand"?: NonNullable<Json>,"created_at"?: string,"default_params"?: NonNullable<Json>,"id"?: string,"name": string,"nip"?: string | null,"privacy_policy_url"?: string | null
+                    "brand"?: NonNullable<Json>,"created_at"?: string,"cta_notice"?: string | null,"default_params"?: NonNullable<Json>,"id"?: string,"name": string,"nip"?: string | null,"privacy_policy_url"?: string | null
                   }
                   Update: {
-                    "brand"?: NonNullable<Json>,"created_at"?: string,"default_params"?: NonNullable<Json>,"id"?: string,"name"?: string,"nip"?: string | null,"privacy_policy_url"?: string | null
+                    "brand"?: NonNullable<Json>,"created_at"?: string,"cta_notice"?: string | null,"default_params"?: NonNullable<Json>,"id"?: string,"name"?: string,"nip"?: string | null,"privacy_policy_url"?: string | null
                   }
                   Relationships: [
                     
@@ -329,11 +343,19 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"find_user_id_by_email":
+{ Args: { "p_email": string }; Returns: string
+                           },
 "finish_notification":
 { Args: { "p_id": number,"p_outcome": string }; Returns: undefined
                            },
 "guest_patch_calc_session":
 { Args: { "p_mix_kh"?: number,"p_patch": Json,"p_reply"?: string,"p_token": string }; Returns: boolean
+                           },
+"list_org_members":
+{ Args: { "p_org_id": string }; Returns: {
+              "created_at": string,"email": string,"full_name": string,"membership_id": string,"role": string,"user_id": string
+            }[]
                            },
 "patch_calc_session_inputs":
 { Args: { "p_patch": Json,"p_session_id": string }; Returns: undefined
