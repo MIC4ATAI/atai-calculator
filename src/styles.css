@@ -162,6 +162,30 @@ h3:first-child { margin-top: 0; }
 .unit span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 13px; pointer-events: none; }
 .unit input { padding-right: 64px; }
 
+select {
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: inherit;
+  background: #fbfbfa;
+  color: var(--ink);
+}
+select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+select:disabled { opacity: 0.55; cursor: not-allowed; }
+
+button.primary.members-add { width: auto; }
+.members-card { margin-top: 16px; }
+.member-list { list-style: none; margin: 0; padding: 0; }
+.member-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap;
+  padding: 12px 0; border-top: 1px solid var(--line);
+}
+.member-row:first-child { border-top: 0; }
+.member-who { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.member-name { font-weight: 600; }
+.member-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.member-note, .member-confirm { width: 100%; margin: 0; }
+
 input[type='number'], textarea {
   width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: #fbfbfa; color: var(--ink);
 }

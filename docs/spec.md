@@ -48,7 +48,8 @@ MITAX Consulting sp. z o.o. i AT AI Solutions.
 | --- | --- | --- |
 | Operator platformy | dostawca SaaS (dziś Marek, w przyszłości ewentualny nabywca) | zakłada organizacje, rozlicza użycie; nie ma wglądu w leady organizacji |
 | Organizacja (tenant) | płacący podmiot, np. MITAX, AT AI | własna marka, własne leady, własna polityka prywatności; jest administratorem danych swoich leadów |
-| Właściciel / admin organizacji | np. wspólnik w AT AI | dodaje konsultantów, widzi wszystkie sesje organizacji |
+| Właściciel organizacji | np. wspólnik w AT AI | zarządza użytkownikami organizacji (panel „Użytkownicy”), widzi wszystkie sesje organizacji |
+| Admin organizacji | zaufana osoba w organizacji | widzi wszystkie sesje organizacji; nie zarządza użytkownikami |
 | Konsultant | osoba prowadząca rozmowy, np. Marek Kustosz w MITAX | prowadzi sesje, widzi swoje leady |
 
 - **Marka:** rozmówca widzi markę organizacji (logo, kolory, nadawca maili, polityka prywatności)
@@ -152,6 +153,7 @@ Zgody zbiera osobny landing page organizacji, do którego prowadzi zaproszenie w
 | `organizations` | tenant: nazwa, NIP, marka (logo, kolory, nadawca maili), link do polityki prywatności, domyślne założenia kalkulatora | operator; marka i założenia także właściciel organizacji (nazwę i NIP zmienia tylko operator) |
 | `profiles` | osoba: imię i nazwisko, zdjęcie, telefon, podpis; tworzony automatycznie przy założeniu konta | sama osoba |
 | `memberships` | osoba w organizacji i jej rola (właściciel / admin / konsultant) | operator, właściciel organizacji |
+| `access_events` | dziennik dostępu: kto, komu, kiedy dodał, zmienił lub odebrał członkostwo (same identyfikatory, bez adresów i nazwisk) | tylko dopisywanie (wpisuje trigger bazy); czyta właściciel organizacji |
 | `platform_operators` | konta z rolą operatora platformy (uprawnienie konta, nie cecha organizacji) | migracje / service role; klient nie ma zapisu |
 | `companies` | firmy rozmówców: NIP, REGON, nazwa, adres, surowa odpowiedź GUS | serwer |
 | `leads` | `org_id`, konsultant, firma, e-mail podany do wysłania kalkulacji | serwer, tylko dopisywanie |
@@ -166,6 +168,21 @@ nie widzą się nawzajem. Dostęp do własnych sesji (i wszystkiego, co do nich 
 aktualnego członkostwa: po jego usunięciu konsultant traci odczyt, zapis i powiadomienia. Operator widzi organizacje, członkostwa (zarządza nimi) i użycie; nie widzi
 sesji, dziennika zdarzeń ani snapshotów. Testy tych reguł (pgTAP, `supabase/tests/`) są częścią
 etapu 1; każda polityka ma test.
+
+**Zarządzanie użytkownikami przez właściciela** (strona „Użytkownicy”, tylko dla roli `owner` w wybranej organizacji):
+
+- Lista z adresami e-mail (`list_org_members`, tylko właściciel), zmiana roli i odebranie dostępu (RLS).
+- Dodanie po adresie robi Edge Function `add-member`: sprawdza rolę właściciela w tej organizacji, w razie potrzeby zakłada konto
+  (tajny klucz tylko po stronie serwera) i dodaje członkostwo na uprawnieniach właściciela. Odpowiedź jest taka sama dla nowego
+  i istniejącego konta. **Nie wysyła maila**: właściciel sam informuje osobę, a ona prosi o link na stronie logowania.
+- Właściciel zarządza **członkostwem, nie kontem**: nie usuwa ani nie blokuje konta, nie edytuje cudzego profilu (każdy uzupełnia
+  własny na stronie „Mój profil”) i nie widzi innych organizacji tej osoby.
+- Właściciel może nadać rolę `owner` oraz zmienić lub usunąć innego właściciela. **Organizacja zawsze ma co najmniej jednego
+  właściciela** (trigger bazy, błąd `AT010`; obowiązuje też operatora, service role i SQL).
+- Dziennik `access_events` nie ma jeszcze widoku w aplikacji.
+- **Otwarte:** polityki `memberships` pozwalają operatorowi dodać do organizacji dowolne konto, także własne, a tym samym uzyskać
+  wgląd w leady. Jest to sprzeczne z zasadą z sekcji „MITAX jako operator i tenant jednocześnie”; do zamknięcia przed
+  udostępnieniem systemu innym organizacjom.
 
 Tylko-dopisywanie jest egzekwowane na trzy sposoby: brak grantów UPDATE/DELETE dla klienta, brak
 polityk i trigger blokujący UPDATE, DELETE i TRUNCATE także dla service role i właściciela bazy.

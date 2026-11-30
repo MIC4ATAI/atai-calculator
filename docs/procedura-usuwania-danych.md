@@ -91,6 +91,9 @@ Supabase Auth), usunąć członkostwo w organizacji, zanonimizować profil (imi�
 → puste). Sesje i leady zostają przypisane do zanonimizowanego konta. Podstawa przechowywania to interes organizacji w dokumentacji
 rozmów (do potwierdzenia, D6).
 
+Członkostwo usuwa właściciel organizacji na stronie „Użytkownicy” („Odbierz dostęp”); blokada konta i anonimizacja profilu zostają po stronie
+operatora w panelu Supabase. Ostatniego właściciela nie da się usunąć: najpierw trzeba nadać tę rolę drugiej osobie.
+
 Usunięcie członkostwa odbiera dostęp do sesji i leadów tej organizacji, także własnych, oraz wyłącza powiadomienia o nich. Jeśli osoba
 zostaje w innej organizacji, wystarczy usunąć to jedno członkostwo: konta nie blokuj, a profilu (wspólnego dla organizacji) nie anonimizuj.
 

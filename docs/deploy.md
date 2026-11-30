@@ -122,8 +122,14 @@ Propozycja szablonu *Magic Link* (temat: `Twój link do logowania`):
 
 **Wdrożenie:** `npm run functions:deploy` (najpierw buduje `supabase/functions/_vendor/exceljs.js`, potem
 `supabase functions deploy`). Nie używaj `--use-api`: pakowanie po stronie serwera ma limit **5 MB**, lokalne
-(Docker) **20 MB**, a paczki mają 8–11 MB. Ustawienia `verify_jwt` czytane są z `supabase/config.toml` (wszystkie cztery
-funkcje mają `verify_jwt = false`: rozmówca nie ma konta, a `dispatch-notifications` wywołuje baza z własnym sekretem).
+(Docker) **20 MB**, a paczki mają 8–11 MB. Ustawienia `verify_jwt` czytane są z `supabase/config.toml` (wszystkie funkcje mają
+`verify_jwt = false`: rozmówca nie ma konta, `dispatch-notifications` wywołuje baza z własnym sekretem, a `add-member` sama
+weryfikuje token zalogowanej osoby przez Auth i jej rolę `owner`; nie wymaga nowych sekretów).
+
+**Panel „Użytkownicy”** (migracja `20261130200000_member_admin`): kolejność to `supabase db push`, potem
+`npm run functions:deploy`, na końcu aplikacja na Vercelu. Przed `db push` sprawdź, że każda organizacja ma właściciela:
+`select o.name from public.organizations o where not exists (select 1 from public.memberships m where m.org_id = o.id and m.role = 'owner');`
+(oczekiwany pusty wynik). Dziennik dostępu zapisuje zmiany od chwili migracji.
 
 Pomiary rozmiaru paczek (surowa paczka eszip, lokalnie; platforma nie podaje, czy liczy przed czy po kompresji):
 
@@ -217,7 +223,7 @@ Sekrety wymieniane razem (webhook n8n, Vault) ustawiaj w jednym oknie czasowym, 
 
 **Po wdrożeniu:** `npm run smoke -- <SUPABASE_URL> <klucz publiczny> <APP_URL>`. Skrypt używa tylko klucza publicznego i
 nieistniejących tokenów (niczego nie tworzy): sprawdza odpowiedzi publicznych funkcji, że `dispatch-notifications` odrzuca
-żądania bez sekretu (503 oznacza brak `DISPATCH_SECRET`), że anonimowy odczyt 10 kluczowych tabel jest zabroniony oraz że
+żądania bez sekretu (503 oznacza brak `DISPATCH_SECRET`), że anonimowy odczyt 11 kluczowych tabel jest zabroniony, że `add-member` odrzuca żądania bez logowania, oraz że
 Vercel przepisuje trasy SPA. Wszystkie kontrole mają przejść.
 
 ## 4. Vercel
