@@ -27,6 +27,7 @@ import { createMailer, readDefaultSender } from '../../../src/email/mailer.ts';
 import { admin } from '../_shared/admin.ts';
 import { loadDeliverySummary } from '../_shared/cta.ts';
 import { handleNonPost, json, readJsonBody } from '../_shared/http.ts';
+import { sendSmtp } from '../_shared/smtp.ts';
 
 const SESSION_COLUMNS = 'id, org_id, consultant_id, inputs, params, revealed, mix_kh, status, company_id, updated_at';
 
@@ -81,7 +82,7 @@ Deno.serve(async (req) => {
 
     // Konfiguracja poczty sprawdzana NA POCZĄTKU: błąd konfiguracji nie może zostawić po sobie snapshotu ani leada.
     const env = (name: string) => Deno.env.get(name);
-    const mailer = createMailer(env);
+    const mailer = createMailer(env, fetch, sendSmtp);
     const defaultSender = readDefaultSender(env);
     const appBaseUrl = env('APP_BASE_URL')?.trim();
     if (!appBaseUrl) throw new Error('Brak APP_BASE_URL');

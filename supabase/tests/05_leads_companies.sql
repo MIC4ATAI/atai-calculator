@@ -37,7 +37,7 @@ language sql as $$
   end
 $$;
 
-select plan(93);
+select plan(94);
 
 -- Dane: s1 Ola/MITAX (odsłonięta, dane do snapshotu), s2 Marek/MITAX, s3 Jan/AT AI, s4 i s5 Ola/MITAX,
 -- s6 Ola/MITAX odsłonięta bez firmy, s7 Ola/MITAX nieodsłonięta, s8 Ola/MITAX (limit NIP), s9 zarchiwizowana.
@@ -375,6 +375,13 @@ select throws_ok(
 select throws_ok(
   $$update public.calc_sessions set company_id = null where token = 'tok-ola-sess01'$$,
   '42501', null, 'zapis klienta: konsultant nie zmienia company_id sesji (tylko RPC)');
+
+-- Transport zastępczy SMTP: dostawa z tym dostawcą jest dozwolona.
+reset role;
+select lives_ok(
+  $$insert into public.lead_deliveries (org_id, lead_id, status, provider, error)
+    select org_id, id, 'failed', 'smtp', 'SMTP: brak połączenia' from public.leads limit 1$$,
+  'dostawa: dostawca smtp jest dozwolony');
 
 select * from finish();
 rollback;

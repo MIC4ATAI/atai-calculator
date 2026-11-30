@@ -1,5 +1,6 @@
 {
   "imports": {
-    "exceljs": "../_vendor/exceljs.js"
+    "exceljs": "../_vendor/exceljs.js",
+    "nodemailer": "npm:nodemailer@10.6.1"
   }
 }
