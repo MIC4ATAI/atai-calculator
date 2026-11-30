@@ -10,22 +10,25 @@ stronie serwera, żadnych sekretów w repozytorium.**
 
 ## Stan wdrożenia produkcyjnego
 
-*Stan na 2026-11-11. Aktualizuj tę sekcję przy każdej zmianie środowiska. Nie wpisuj tu żadnych wartości sekretów, tylko ich nazwy.*
+*Stan na 2026-11-30. Aktualizuj tę sekcję przy każdej zmianie środowiska. Nie wpisuj tu żadnych wartości sekretów, tylko ich nazwy.*
 
 | Obszar | Stan |
 | --- | --- |
-| **Supabase** | projekt „MIC4ATAI Project” (`uaevcuzupnukhprcfmzp`), Frankfurt; 8 z 8 migracji; `pg_cron`, `pg_net`, Vault włączone; RLS na 13 tabelach |
-| **Funkcje** | 4 aktywne (wersja 1, `verify_jwt = false`): `guest-session`, `lookup-company`, `request-calculation`, `dispatch-notifications`; po kompresji 0,8–1,1 MB |
+| **Supabase** | projekt „MIC4ATAI Project” (`uaevcuzupnukhprcfmzp`), Frankfurt; 10 z 10 migracji (ostatnie z 2026-11-30: `20261130170000` dostęp byłego członka, `20261130180000` dostawca `smtp`); `pg_cron`, `pg_net`, Vault włączone; RLS na 13 tabelach (2026-11-11) |
+| **Funkcje** | 4 aktywne (`verify_jwt = false`): `request-calculation` w wersji 13 (2026-11-30, z transportem SMTP; skrypt 1,3 MB), `guest-session`, `lookup-company`, `dispatch-notifications` w wersji 12 |
+| **Poczta** | **tymczasowo SMTP zamiast MailerSend** (od 2026-11-30): OVH MX Plan, `smtp.mail.ovh.net:465`, skrzynka `no-reply@mitax.pl`; dotyczy kalkulacji (`MAIL_TRANSPORT=smtp`) i maili logowania (panel). Powód: według właściciela konto MailerSend jest w trybie Sandbox. Docelowo powrót na MailerSend (sekcja 3) |
 | **Cron powiadomień** | zadanie `dispatch-notifications` aktywne (co minutę); Vault uzupełniony 2026-11-11 skryptem `scripts/setup-dispatch-cron.sh` (`dispatch_url`, `dispatch_secret`; `DISPATCH_SECRET` w funkcjach ustawiony w tym samym przebiegu). **Sprawdzony na żywo 2026-11-11:** przy wyłączonym workflow n8n alert zostaje `pending` (404), a cron ponawia próby co minutę (z poprawnym sekretem z Vault); po włączeniu workflow następna próba crona dosłała alert bez ruchu klienta (wpis 3. próbą, ok. 1,5 min po powrocie) |
 | **n8n** | workflow „Kalkulator BR: alert o powrocie klienta” aktywny na własnym serwerze (`https://n8n.dmb24.pl/webhook/atai-followup`), podpis liczy węzeł Crypto (bez zmian na serwerze); alerty na Telegram potwierdzone na produkcji 2026-11-11 (5 alertów = 5 wpisów w outboxie, bez duplikatów) |
-| **Sekrety funkcji (nazwy)** | ustawione: `MAILERSEND_API_TOKEN`, `MAIL_FROM_DEFAULT`, `MAIL_TRANSPORT`, `APP_BASE_URL`, `MAIL_LANDING_INVITATION`, `DISPATCH_SECRET`, `N8N_WEBHOOK_URL`, `N8N_WEBHOOK_SECRET`; `GUS_API_KEY` (produkcyjny, 2026-11-18); **nieustawione:** `MAIL_FROM_NAME` |
-| **Auth** | Site URL i Redirect URLs na domenę produkcyjną i `*.vercel.app`; własny SMTP (MailerSend), limit 30 maili/h; cooldown 1 min na adres; szablon Magic Link po polsku (temat i treść, potwierdzone mailem); rejestracja wyłączona, konta zakłada operator |
+| **Sekrety funkcji (nazwy)** | ustawione: `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAILERSEND_API_TOKEN` (nieużywany przy `smtp`), `MAIL_FROM_DEFAULT`, `APP_BASE_URL`, `MAIL_LANDING_INVITATION`, `DISPATCH_SECRET`, `N8N_WEBHOOK_URL`, `N8N_WEBHOOK_SECRET`; `GUS_API_KEY` (produkcyjny, 2026-11-18); **nieustawione:** `SMTP_FROM` (nadawcą jest `SMTP_USER`), `MAIL_FROM_NAME` |
+| **Auth** | Site URL i Redirect URLs na domenę produkcyjną i `*.vercel.app`; własny SMTP: od 2026-11-30 skrzynka OVH (zmiana w panelu wykonana przez właściciela; logowanie nowym linkiem działa), wcześniej MailerSend; limit 30 maili/h (2026-11-11); cooldown 1 min na adres; szablon Magic Link po polsku (temat i treść, potwierdzone mailem); rejestracja wyłączona, konta zakłada operator |
 | **Vercel** | projekt `atai-calculator`, gałąź produkcyjna `production`; domena `atai.mitax.pl` (rekord A w OVH, TXT z SPF zachowany) oraz `atai-calculator.vercel.app`; zmienne `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_PUBLIC_APP_URL`; zbędne zmienne integracji (`POSTGRES_*`, klucze serwerowe) usunięte; ochrona wdrożeń obejmuje tylko podglądy |
-| **Dane** | 1 organizacja (MITAX), 1 konto w roli `owner`; bez telefonu w profilu i **bez linku do polityki prywatności** |
-| **Weryfikacja** | `npm run smoke` 20/20; pełna sesja od logowania do wysyłki kalkulacji przeszła na produkcji |
+| **Dane** | (2026-11-11) 1 organizacja (MITAX), 1 konto w roli `owner`; bez telefonu w profilu i **bez linku do polityki prywatności** |
+| **Weryfikacja** | 2026-11-11: pełna sesja od logowania do wysyłki kalkulacji. 2026-11-30: `npm run smoke` 20/20; kalkulacja przez SMTP (`lead_deliveries`: `smtp`, `sent`), odbiór potwierdzony przez właściciela; logowanie linkiem po zmianie SMTP w panelu |
 
 **Otwarte przed pierwszą prawdziwą rozmową:**
 
+- [ ] **Powrót na MailerSend:** wyjście z trybu Sandbox, test linku logowania i kalkulacji na adresie spoza `mitax.pl`, potem `MAIL_TRANSPORT=mailersend` i SMTP MailerSend w panelu Auth. **Dopóki działa SMTP: tylko dane testowe i własne adresy** (umowa powierzenia, polityka prywatności).
+- [ ] **`Reply-To` po odejściu konsultanta:** mail z kalkulacją ze starej sesji nadal wskazuje adres autora sesji (decyzja produktowa; `procedura-usuwania-danych.md`, sekcja 7).
 - [x] **Klucz GUS** (`GUS_API_KEY`): produkcyjny klucz ustawiony 2026-11-18, lookup na prawdziwych NIP-ach potwierdzony (potwierdzenie właściciela). Bez klucza funkcja wraca po cichu do bazy testowej z nieprawdziwymi danymi firm, więc przy rotacji sprawdź skrót (`supabase secrets list`).
 - [ ] **Link do polityki prywatności** w organizacji (`organizations.privacy_policy_url`, https); bez niego klauzula RODO przy CTA jest bez odnośnika.
 - [ ] **Treści do potwierdzenia z prawnikiem** (sekcja 8): klauzula domyślna, stopka maila, zaproszenie na landing page.
@@ -173,7 +176,11 @@ innego dostawcę potrzebna jest umowa powierzenia i weryfikacja polityki prywatn
 - Kolejność wdrożenia: `supabase db push` (dostawca `smtp` w `lead_deliveries`), `npm run functions:deploy`, sekrety `SMTP_*`,
   a na końcu `MAIL_TRANSPORT=smtp`. Powrót: `MAIL_TRANSPORT=mailersend`.
 - Nie ma automatycznego przełączania na drugi transport po błędzie (po przekroczeniu czasu nie wiadomo, czy mail wyszedł).
-- Maile logowania to osobne ustawienie: panel *Authentication → Emails → SMTP Settings* (adres nadawcy = ta sama skrzynka).
+- Maile logowania to osobne ustawienie: panel *Authentication → Emails → SMTP Settings* (adres nadawcy = ta sama skrzynka). Powrót
+  wymaga **obu** zmian: sekretu `MAIL_TRANSPORT` i ustawień w panelu.
+- Skrzynka musi być kontem z własnym hasłem (nie aliasem). `kalkulator@atai.mitax.pl` nie jest dziś możliwy: subdomena nie ma rekordów MX.
+- Po zmianie w panelu sprawdź logowanie w oknie prywatnym i **zamknij je bez wylogowywania**: „Wyloguj” w aplikacji kończy wszystkie
+  sesje konta, także w innych oknach (domyślny zakres `signOut()` w Supabase).
 
 ### Rotacja i zmiana sekretów (bez ujawniania wartości)
 
@@ -203,6 +210,7 @@ i zapisu sesji). Procedura dla macOS:
 | `N8N_WEBHOOK_SECRET` | sekrety funkcji **i** pole Secret węzła „Oblicz podpis (HMAC)” w n8n, **jednocześnie** (inaczej n8n odrzuca podpisy: 401) | wywołanie próbne z `n8n-followup.md`, sekcja „Sprawdzenie” |
 | `DISPATCH_SECRET` | sekrety funkcji **i** Vault jednocześnie: `bash scripts/setup-dispatch-cron.sh` (sekret w schowku, sekcja 1, pkt 8) | `smoke` (401 bez sekretu), a po wpisie w Vault zaległy alert dochodzi bez ruchu klienta |
 | `GUS_API_KEY` | sekrety funkcji | NIP prawdziwej firmy zwraca jej prawdziwą nazwę |
+| `SMTP_PASSWORD` | sekrety funkcji (krok 2) **i** panel Auth (ta sama skrzynka), jednocześnie | kalkulacja na własny adres i nowy link logowania |
 | Dane SMTP dla Auth (maile logowania) | **panel** Supabase: *Authentication → Emails → SMTP Settings* (nie sekrety funkcji) | nowy link logowania dochodzi |
 
 Sekrety wymieniane razem (webhook n8n, Vault) ustawiaj w jednym oknie czasowym, najlepiej poza godzinami, w których ktoś prowadzi rozmowę.
