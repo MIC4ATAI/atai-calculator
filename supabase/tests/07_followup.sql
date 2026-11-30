@@ -129,7 +129,9 @@ select is(pg_temp.visits('tok-fu-sess001'), 1, 'okno: 29 min ciszy to jeszcze ta
 select ok((select last_activity_at > now() - interval '1 minute' from public.session_visits
   where session_id = '20000000-0000-4000-8000-000000000001'), 'okno: aktywność przedłuża wizytę');
 
-update public.session_visits set last_activity_at = now() - interval '31 minutes'
+-- Cofamy też started_at: w jednej transakcji now() jest stałe, więc dwie wizyty miałyby ten sam początek,
+-- a wybór „ostatniej wizyty” byłby przypadkowy.
+update public.session_visits set started_at = now() - interval '31 minutes', last_activity_at = now() - interval '31 minutes'
   where session_id = '20000000-0000-4000-8000-000000000001';
 select tests.login_as_service();
 select public.record_guest_visit('tok-fu-sess001');

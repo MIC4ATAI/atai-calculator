@@ -142,7 +142,7 @@ frontendu (paczka rośnie do 147 MB); (2) `request-calculation` importuje `excel
 
 | Sekret | Wartość na produkcji |
 | --- | --- |
-| `MAIL_TRANSPORT` | `mailersend` (**nigdy** `mailpit`; to lokalna skrzynka deweloperska) |
+| `MAIL_TRANSPORT` | `mailersend` (docelowo) albo tymczasowo `smtp` (niżej); **nigdy** `mailpit` (lokalna skrzynka deweloperska) |
 | `MAILERSEND_API_TOKEN` | token API MailerSend (sekcja 5) |
 | `MAIL_FROM_DEFAULT`, `MAIL_FROM_NAME` | nadawca awaryjny z zweryfikowanej domeny |
 | `APP_BASE_URL` | `APP_URL` (z niego powstają linki do sesji w mailach i w alertach) |
@@ -152,6 +152,28 @@ frontendu (paczka rośnie do 147 MB); (2) `request-calculation` importuje `excel
 | `DISPATCH_SECRET` | losowy sekret min. 32 znaki (`openssl rand -hex 32`); ten sam trafia do Vault (sekcja 1, pkt 8) |
 
 Nie ustawiaj `MAILPIT_URL`. Po zmianie sekretów funkcje używają nowych wartości przy następnym uruchomieniu instancji.
+
+### Tymczasowo: wysyłka przez zwykły serwer SMTP
+
+Na czas rozwoju, dopóki konto MailerSend ma ograniczenia. **Tylko dane testowe i własne adresy**; przed wysyłką do klientów przez
+innego dostawcę potrzebna jest umowa powierzenia i weryfikacja polityki prywatności.
+
+| Sekret | Wartość |
+| --- | --- |
+| `SMTP_HOST`, `SMTP_PORT` | serwer i port **465** (TLS). Porty 25 i 587 są zablokowane w Edge Functions, funkcja je odrzuca |
+| `SMTP_USER`, `SMTP_PASSWORD` | pełny adres skrzynki i jej hasło (hasło przez schowek, jak niżej) |
+| `SMTP_FROM` | opcjonalnie; domyślnie `SMTP_USER` |
+
+- **OVH (poczta `mitax.pl`):** dla MX Plan i Zimbra serwer `smtp.mail.ovh.net` lub `ssl0.ovh.net`, port 465
+  ([dokumentacja](https://docs.ovhcloud.com/en/guides/web-cloud/email-and-collaborative-solutions/mx-plan/email-generalities)).
+  Typ usługi sprawdź w panelu OVH; Email Pro i Exchange wymagają portu 587, więc się nie nadają. Nie używaj `smtp.mitax.pl`
+  (certyfikat nie pasuje do nazwy).
+- Nadawcą jest wtedy skrzynka SMTP, a nie `brand.senderEmail`; nazwa nadawcy i `Reply-To` (konsultant) zostają.
+- Najlepiej osobna skrzynka tylko do wysyłki, nie prywatna: jej hasło trafia do sekretów funkcji.
+- Kolejność wdrożenia: `supabase db push` (dostawca `smtp` w `lead_deliveries`), `npm run functions:deploy`, sekrety `SMTP_*`,
+  a na końcu `MAIL_TRANSPORT=smtp`. Powrót: `MAIL_TRANSPORT=mailersend`.
+- Nie ma automatycznego przełączania na drugi transport po błędzie (po przekroczeniu czasu nie wiadomo, czy mail wyszedł).
+- Maile logowania to osobne ustawienie: panel *Authentication → Emails → SMTP Settings* (adres nadawcy = ta sama skrzynka).
 
 ### Rotacja i zmiana sekretów (bez ujawniania wartości)
 

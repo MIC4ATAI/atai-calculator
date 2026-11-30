@@ -7,7 +7,7 @@
  */
 import type { MailMessage } from './message.ts';
 
-export type MailProvider = 'mailersend' | 'mailpit';
+export type MailProvider = 'mailersend' | 'smtp' | 'mailpit';
 
 export type SendResult =
   | { ok: true; id: string | null }

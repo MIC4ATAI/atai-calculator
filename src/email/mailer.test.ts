@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createMailer, MailerConfigError, readDefaultSender, MAILERSEND_URL, type EnvReader } from './mailer';
+import type { SmtpSend } from './smtp';
 import type { MailMessage } from './message';
 
 const message: MailMessage = {
@@ -116,6 +117,111 @@ describe('Mailpit (lokalnie)', () => {
   it('błąd Mailpita nie jest udaną wysyłką', async () => {
     const result = await createMailer(mailpitEnv, fakeFetch(new Response('bad', { status: 400 }))).send(message);
     expect(result).toMatchObject({ ok: false, retryable: false });
+  });
+});
+
+describe('SMTP', () => {
+  const base = {
+    MAIL_TRANSPORT: 'smtp',
+    SMTP_HOST: 'smtp.example.test',
+    SMTP_USER: 'nadawca@example.test',
+    SMTP_PASSWORD: 'sekretne-haslo',
+  };
+  const accepted = () => vi.fn<SmtpSend>(async () => ({ messageId: '<abc@example.test>', accepted: ['rozmowca@firma.pl'], rejected: [] }));
+  const make = (map: Record<string, string>, send: SmtpSend = accepted()) => createMailer(env(map), fetch, send);
+
+  it('domyślnie port 465 z TLS od początku połączenia i logowaniem', async () => {
+    const send = accepted();
+    const mailer = make(base, send);
+    expect(mailer.provider).toBe('smtp');
+    expect(await mailer.send(message)).toEqual({ ok: true, id: '<abc@example.test>' });
+    expect(send.mock.calls[0]![0]).toEqual({
+      host: 'smtp.example.test',
+      port: 465,
+      secure: true,
+      requireTLS: false,
+      auth: { user: 'nadawca@example.test', pass: 'sekretne-haslo' },
+      timeoutMs: 15_000,
+    });
+  });
+
+  it('inny port na zdalnym serwerze wymaga STARTTLS (nigdy otwartym tekstem)', async () => {
+    const send = accepted();
+    await make({ ...base, SMTP_PORT: '2525' }, send).send(message);
+    expect(send.mock.calls[0]![0]).toMatchObject({ port: 2525, secure: false, requireTLS: true });
+  });
+
+  it('lokalny serwer deweloperski działa bez TLS i bez logowania', async () => {
+    const send = accepted();
+    const local = { MAIL_TRANSPORT: 'smtp', SMTP_HOST: 'host.docker.internal', SMTP_PORT: '1025', SMTP_FROM: 'k@example.test' };
+    await make(local, send).send(message);
+    expect(send.mock.calls[0]![0]).toEqual({
+      host: 'host.docker.internal', port: 1025, secure: false, requireTLS: false, timeoutMs: 15_000,
+    });
+  });
+
+  it('nadawcą jest skrzynka SMTP (nie adres organizacji), nazwa i Reply-To zostają', async () => {
+    const send = accepted();
+    await make(base, send).send({ ...message, replyTo: { email: 'konsultant@mitax.test', name: 'Ola' } });
+    const mail = send.mock.calls[0]![1];
+    expect(mail.from).toEqual({ address: 'nadawca@example.test', name: 'MITAX Consulting' });
+    expect(mail.to).toEqual({ address: 'rozmowca@firma.pl', name: '' });
+    expect(mail.replyTo).toEqual({ address: 'konsultant@mitax.test', name: 'Ola' });
+    expect(mail.attachments).toEqual([
+      { filename: 'k.xlsx', content: 'AQID', encoding: 'base64', contentType: 'application/octet-stream' },
+    ]);
+    expect(mail).toMatchObject({ subject: 'Temat', text: 'x', html: '<p>x</p>', disableFileAccess: true, disableUrlAccess: true });
+  });
+
+  it('SMTP_FROM zastępuje login jako adres nadawcy', async () => {
+    const send = accepted();
+    await make({ ...base, SMTP_FROM: 'Kalkulator@Example.test' }, send).send(message);
+    expect(send.mock.calls[0]![1].from).toMatchObject({ address: 'kalkulator@example.test' });
+  });
+
+  it.each([
+    ['brak hosta', { SMTP_HOST: '' }, /SMTP_HOST/],
+    ['brak hasła na zdalnym serwerze', { SMTP_PASSWORD: '' }, /SMTP_USER i SMTP_PASSWORD/],
+    ['brak loginu na zdalnym serwerze', { SMTP_USER: '' }, /SMTP_USER i SMTP_PASSWORD/],
+    ['port nie jest liczbą', { SMTP_PORT: '465abc' }, /SMTP_PORT/],
+    ['port poza zakresem', { SMTP_PORT: '70000' }, /SMTP_PORT/],
+    ['port 25 (zablokowany w Edge Functions)', { SMTP_PORT: '25' }, /zablokowan/],
+    ['port 587 (zablokowany w Edge Functions)', { SMTP_PORT: '587' }, /zablokowan/],
+    ['login nie jest adresem, a brak SMTP_FROM', { SMTP_USER: 'konto123' }, /SMTP_FROM/],
+  ])('błąd konfiguracji: %s — bez hasła w komunikacie', (_name, override, expected) => {
+    let error: unknown;
+    try {
+      make({ ...base, ...override });
+    } catch (e) {
+      error = e;
+    }
+    expect(error).toBeInstanceOf(MailerConfigError);
+    expect((error as Error).message).toMatch(expected);
+    expect((error as Error).message).not.toContain('sekretne-haslo');
+  });
+
+  it('bez wstrzykniętej funkcji wysyłającej → błąd konfiguracji', () => {
+    expect(() => createMailer(env(base))).toThrow(MailerConfigError);
+  });
+
+  it('odrzucony odbiorca NIE jest udaną wysyłką', async () => {
+    const send = vi.fn<SmtpSend>(async () => ({ messageId: '<m>', accepted: [], rejected: ['rozmowca@firma.pl'] }));
+    const result = await make(base, send).send(message);
+    expect(result).toEqual({ ok: false, error: 'SMTP: serwer nie przyjął odbiorcy', retryable: false });
+  });
+
+  it.each([
+    [{ code: 'EAUTH', responseCode: 535 }, 'SMTP 535: odrzucone logowanie', false],
+    [{ code: 'EENVELOPE', responseCode: 550 }, 'SMTP 550: wiadomość odrzucona', false],
+    [{ code: 'EENVELOPE', responseCode: 450 }, 'SMTP 450: chwilowa odmowa serwera', true],
+    [{ code: 'ETIMEDOUT' }, 'SMTP: przekroczono limit czasu', true],
+    [{ code: 'ECONNECTION' }, 'SMTP: brak połączenia', true],
+  ])('błąd %o → bezpieczny opis bez treści wyjątku', async (fields, expected, retryable) => {
+    const send = vi.fn<SmtpSend>(async () => {
+      throw Object.assign(new Error('rozmowca@firma.pl sekretne-haslo'), fields);
+    });
+    const result = await make(base, send).send(message);
+    expect(result).toEqual({ ok: false, error: expected, retryable });
   });
 });
 
